@@ -3,6 +3,7 @@
 
 int main() {
   int freqs[1000]{0};
+  freqs[0] = 9999;
 
   std::string line{};
   while (std::getline(std::cin, line)) {
@@ -15,10 +16,11 @@ int main() {
 
   int a{0}, b{0}, c{0};
   for (int id{0}; id < 1000; ++id) {
-    if (freqs[id] > freqs[c]) {
-      if (freqs[id] > freqs[b]) {
+    if (freqs[id] == 0) continue;
+    if (freqs[id] < freqs[c]) {
+      if (freqs[id] < freqs[b]) {
         c = b;
-        if (freqs[id] > freqs[a]) {
+        if (freqs[id] < freqs[a]) {
           b = a;
           a = id;
         } else {
@@ -32,5 +34,5 @@ int main() {
 
   std::cout << a * b * c << "\n";
 
-  return 1;
+  return 0;
 }
