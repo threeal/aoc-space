@@ -4,6 +4,7 @@ A dedicated workspace and archive for my [Advent of Code](https://adventofcode.c
 
 - [Advent of Code 2024](./aoc-2024)
 - [Advent of Code 2025](./aoc-2025)
+- [Advent of Code 2026](./aoc-2026)
 
 ## License
 
