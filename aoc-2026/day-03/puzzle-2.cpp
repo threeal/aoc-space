@@ -13,13 +13,15 @@ int main() {
   for (std::size_t n{1}; n < lines.size(); ++n) {
     for (std::size_t i{n}; i < lines.size(); ++i) {
       for (std::size_t j{n}; j < lines[i].size(); ++j) {
-        if (lines[i][j] == '#' && lines[i - n][j] == '#' &&
-            lines[i][j - n] == '#' && lines[i - n][j - n] == '#') ++count;
+        for (std::size_t k{0}; k < n; ++k) {
+          if (lines[i][j - k] == '#' && lines[i - n + k][j] == '#' &&
+              lines[i - k][j - n] == '#' && lines[i - n][j - n + k] == '#') ++count;
+        }
       }
     }
   }
 
   std::cout << count << "\n";
 
-  return 1;
+  return 0;
 }
