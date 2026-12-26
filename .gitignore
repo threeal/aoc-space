@@ -1,6 +1,7 @@
 .*
 !.clang-format
-!.git*
+!.github/
+!.gitignore
 
 puzzle-1
 puzzle-2
