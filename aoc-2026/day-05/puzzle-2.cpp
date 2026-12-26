@@ -1,5 +1,6 @@
 #include <iostream>
 #include <memory>
+#include <stack>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -160,13 +161,21 @@ int main() {
     }
   }
 
+  std::stack<int> nums{};
   std::unordered_set<int> results{};
-  for (const auto oa : operations) {
-    const int ra{oa->operate(0)};
-    for (const auto ob : operations) {
-      const int rb{ob->operate(ra)};
-      for (const auto oc : operations) {
-        results.insert(oc->operate(rb));
+
+  nums.push(0);
+  results.insert(0);
+
+  while (!nums.empty()) {
+    const auto num{nums.top()};
+    nums.pop();
+
+    for (const auto op : operations) {
+      const int res{op->operate(num)};
+      if (res < 10000 && !results.contains(res)) {
+        nums.push(res);
+        results.insert(res);
       }
     }
   }
@@ -178,5 +187,5 @@ int main() {
 
   std::cout << total << "\n";
 
-  return 1;
+  return 0;
 }
