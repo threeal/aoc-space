@@ -6,3 +6,4 @@
 - [Day 4: Perilous Pier](./day-04)
 - [Day 5: Rhythmic Factory](./day-05)
 - [Day 6: Obscured Airfield](./day-06)
+- [Day 7: Lava Flows](./day-07)
