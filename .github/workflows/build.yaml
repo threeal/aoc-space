@@ -9,14 +9,14 @@ jobs:
     name: Build Project
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout Project
+      - name: Checkout project
         uses: actions/checkout@v7.0.1
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: sudo apt-get install -y libz3-dev
 
-      - name: Check Formatting
+      - name: Check formatting
         run: make format && git diff --exit-code HEAD
 
-      - name: Build Project
+      - name: Build project
         run: make --no-print-directory
