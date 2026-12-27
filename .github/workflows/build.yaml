@@ -15,8 +15,11 @@ jobs:
       - name: Install dependencies
         run: sudo apt-get install -y libz3-dev
 
-      - name: Check formatting
-        run: make format && git diff --exit-code HEAD
+      - name: Setup Lefthook
+        uses: threeal/setup-lefthook-action@v1.1.0
+
+      - name: Check pre-commit hook
+        run: lefthook run pre-commit --all-files
 
       - name: Build project
         run: make --no-print-directory
