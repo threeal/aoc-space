@@ -1,25 +1,32 @@
-name: Build
+name: Check
 on:
   workflow_dispatch:
   pull_request:
   push:
     branches: [main]
 jobs:
-  build-project:
-    name: Build Project
+  pre-commit:
+    name: Pre-commit
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout project
+      - name: Checkout
         uses: actions/checkout@v7.0.1
-
-      - name: Install dependencies
-        run: sudo apt-get install -y libz3-dev
 
       - name: Setup Lefthook
         uses: threeal/setup-lefthook-action@v1.1.0
 
       - name: Check pre-commit hook
         run: lefthook run pre-commit --all-files
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install dependencies
+        run: sudo apt-get install -y libz3-dev
 
       - name: Build project
         run: make --no-print-directory
