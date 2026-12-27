@@ -1,21 +1,67 @@
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 struct Coord {
   int x;
   int y;
 };
 
-class Instruction;
-
-using Instructions =
-    std::unordered_map<std::string, std::shared_ptr<Instruction>>;
-
 class Instruction {
  public:
-  virtual Coord locate(Instructions&) const = 0;
+  virtual ~Instruction() = default;
+  virtual std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const = 0;
+};
+
+class Location {
+ private:
+  mutable std::optional<Coord> coord;
+  std::string label;
+  std::vector<std::shared_ptr<Instruction>> instructions{};
+
+ public:
+  Location(const std::string& label) : label{label} {}
+
+  template <typename T, typename... Args>
+  void addInstruction(Args&&... args) {
+    instructions.push_back(std::make_shared<T>(std::forward<Args>(args)...));
+  }
+
+  std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const {
+    if (!coord && !visitedLabels.contains(label)) {
+      visitedLabels.insert(label);
+      for (const auto& instruction : instructions) {
+        coord = instruction->locate(visitedLabels);
+        if (coord) break;
+      }
+      visitedLabels.erase(label);
+    }
+
+    return coord;
+  }
+};
+
+class Locations {
+ private:
+  std::unordered_map<std::string, std::shared_ptr<Location>> locations;
+
+ public:
+  std::shared_ptr<Location> get(const std::string& label) {
+    const auto it = locations.find(label);
+    if (it != locations.end()) return it->second;
+
+    const auto location = std::make_shared<Location>(label);
+    locations.emplace(label, location);
+
+    return location;
+  }
 };
 
 class ExactInstruction : public Instruction {
@@ -25,50 +71,108 @@ class ExactInstruction : public Instruction {
  public:
   ExactInstruction(const Coord& coord) : coord{coord} {};
 
-  Coord locate(Instructions&) const override { return coord; }
+  std::optional<Coord> locate(std::unordered_set<std::string>&) const override {
+    return coord;
+  }
 };
 
 class RelativeInstruction : public Instruction {
  private:
-  std::string x;
+  std::weak_ptr<Location> xLocation;
   Coord diff;
 
  public:
-  RelativeInstruction(const std::string& x, const Coord& diff)
-      : x{x}, diff{diff} {}
+  RelativeInstruction(
+      const std::weak_ptr<Location>& xLocation, const Coord& diff)
+      : xLocation{xLocation}, diff{diff} {}
 
-  Coord locate(Instructions& instructions) const override {
-    Coord coord{instructions[x]->locate(instructions)};
-    coord.x += diff.x;
-    coord.y += diff.y;
+  std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const override {
+    auto coord = xLocation.lock()->locate(visitedLabels);
+    if (coord) {
+      coord->x += diff.x;
+      coord->y += diff.y;
+    }
     return coord;
   }
 };
 
 class BetweenInstruction : public Instruction {
  private:
-  std::string x;
-  std::string y;
+  std::weak_ptr<Location> xLocation;
+  std::weak_ptr<Location> yLocation;
 
  public:
-  BetweenInstruction(const std::string& x, const std::string& y)
-      : x{x}, y{y} {}
+  BetweenInstruction(
+      const std::weak_ptr<Location>& xLocation,
+      const std::weak_ptr<Location>& yLocation)
+      : xLocation{xLocation}, yLocation{yLocation} {}
 
-  Coord locate(Instructions& instructions) const override {
-    Coord cx{instructions[x]->locate(instructions)};
-    Coord cy{instructions[y]->locate(instructions)};
-    return {.x = (cx.x + cy.x) / 2, .y = (cx.y + cy.y) / 2};
+  std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const override {
+    const auto cx = xLocation.lock()->locate(visitedLabels);
+    if (!cx) return std::nullopt;
+
+    const auto cy = yLocation.lock()->locate(visitedLabels);
+    if (!cy) return std::nullopt;
+
+    return Coord{
+        .x = (cx->x + cy->x) / 2,
+        .y = (cx->y + cy->y) / 2};
+  }
+};
+
+class BehindInstruction : public Instruction {
+ private:
+  std::weak_ptr<Location> zLocation;
+  std::weak_ptr<Location> yLocation;
+
+ public:
+  BehindInstruction(
+      const std::weak_ptr<Location>& zLocation,
+      const std::weak_ptr<Location>& yLocation)
+      : zLocation{zLocation}, yLocation{yLocation} {}
+
+  std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const override {
+    const auto cz = zLocation.lock()->locate(visitedLabels);
+    if (!cz) return std::nullopt;
+
+    const auto cy = yLocation.lock()->locate(visitedLabels);
+    if (!cy) return std::nullopt;
+
+    return Coord{
+        .x = 2 * cz->x - cy->x,
+        .y = 2 * cz->y - cy->y};
+  }
+};
+
+class EqualInstruction : public Instruction {
+ private:
+  std::weak_ptr<Location> xLocation;
+
+ public:
+  EqualInstruction(const std::weak_ptr<Location>& xLocation)
+      : xLocation{xLocation} {}
+
+  std::optional<Coord> locate(
+      std::unordered_set<std::string>& visitedLabels) const override {
+    return xLocation.lock()->locate(visitedLabels);
   }
 };
 
 int main() {
-  Instructions instructions{};
+  Locations locations{};
+
+  std::unordered_map<std::string, std::vector<std::weak_ptr<Location>>>
+      equalLocations{};
 
   std::string line{};
   while (std::getline(std::cin, line)) {
     std::size_t i{0};
     while (line[i] != ' ') ++i;
-    std::string str{line.substr(0, i)};
+    const std::string label{line.substr(0, i)};
+    const auto location = locations.get(label);
 
     i += 4;
     switch (line[i]) {
@@ -87,7 +191,7 @@ int main() {
           ++i;
         }
 
-        instructions.emplace(str, std::make_shared<ExactInstruction>(coord));
+        location->addInstruction<ExactInstruction>(coord);
         break;
       }
 
@@ -95,10 +199,46 @@ int main() {
         i += 8;
         std::size_t start{i};
         while (line[i] != ' ') ++i;
-        const std::string x{line.substr(start, i - start)};
-        const std::string y{line.substr(i + 5)};
+        const std::string xLabel{line.substr(start, i - start)};
+        const auto xLocation = locations.get(xLabel);
 
-        instructions.emplace(str, std::make_shared<BetweenInstruction>(x, y));
+        const std::string yLabel{line.substr(i + 5)};
+        const auto yLocation = locations.get(yLabel);
+
+        location->addInstruction<BetweenInstruction>(xLocation, yLocation);
+        xLocation->addInstruction<BehindInstruction>(location, yLocation);
+        yLocation->addInstruction<BehindInstruction>(location, xLocation);
+
+        const std::string key{
+            xLabel < yLabel
+              ? xLabel + "<->" + yLabel
+              : yLabel + "<->" + xLabel};
+
+        const std::string xKey{label + "->" + yLabel};
+        const std::string yKey{label + "->" + xLabel};
+
+        auto& locations = equalLocations[key];
+        auto& xLocations = equalLocations[xKey];
+        auto& yLocations = equalLocations[yKey];
+
+        for (auto loc : locations) {
+          location->addInstruction<EqualInstruction>(loc);
+          loc.lock()->addInstruction<EqualInstruction>(location);
+        }
+
+        for (auto loc : xLocations) {
+          xLocation->addInstruction<EqualInstruction>(loc);
+          loc.lock()->addInstruction<EqualInstruction>(xLocation);
+        }
+
+        for (auto loc : yLocations) {
+          yLocation->addInstruction<EqualInstruction>(loc);
+          loc.lock()->addInstruction<EqualInstruction>(yLocation);
+        }
+
+        locations.push_back(location);
+        xLocations.push_back(xLocation);
+        yLocations.push_back(yLocation);
         break;
       }
 
@@ -121,17 +261,25 @@ int main() {
         }
         if (isNeg) diff.y = -diff.y;
 
-        std::string x{line.substr(i += 6)};
+        const std::string xLabel{line.substr(i += 6)};
+        const auto xLocation = locations.get(xLabel);
 
-        instructions.emplace(
-            str, std::make_shared<RelativeInstruction>(x, diff));
+        location->addInstruction<RelativeInstruction>(xLocation, diff);
+
+        diff.x = -diff.x;
+        diff.y = -diff.y;
+
+        xLocation->addInstruction<RelativeInstruction>(location, diff);
         break;
       }
     }
   }
 
-  Coord coord{instructions["SHOVEL"]->locate(instructions)};
-  std::cout << coord.x << "," << coord.y << "\n";
+  std::unordered_set<std::string> visitedLabels{};
+  const auto coord = locations.get("X")->locate(visitedLabels);
+  if (!coord) return 1;
 
-  return 1;
+  std::cout << coord->x << "," << coord->y << "\n";
+
+  return 0;
 }
