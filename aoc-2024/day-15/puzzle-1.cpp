@@ -10,14 +10,14 @@ int main() {
   }
 
   std::size_t ry{0}, rx{0};
-  for (std::size_t y{0}; y < lines.size(); ++y) {
-    for (std::size_t x{0}; x < lines[y].size(); ++x) {
+  bool found{false};
+  for (std::size_t y{0}; !found && y < lines.size(); ++y) {
+    for (std::size_t x{0}; !found && x < lines[y].size(); ++x) {
       if (lines[y][x] == '@') {
         lines[y][x] = '.';
         ry = y;
         rx = x;
-        y = lines.size();
-        x = lines[y].size();
+        found = true;
       }
     }
   }
