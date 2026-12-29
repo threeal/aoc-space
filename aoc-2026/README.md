@@ -7,3 +7,4 @@
 - [Day 5: Rhythmic Factory](./day-05)
 - [Day 6: Obscured Airfield](./day-06)
 - [Day 7: Lava Flows](./day-07)
+- [Day 8: Word Pass](./day-08)
