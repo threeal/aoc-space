@@ -4,8 +4,7 @@ pre-commit:
   fail_on_changes_diff: true
   jobs:
     - name: fix C++ formatting
-      run: clang-format -i {staged_files}
-      glob: "*.cpp"
+      run: clang-format -i */*/*.cpp
 
     - name: fix formatting
       run: dprint fmt
